@@ -23,6 +23,14 @@ jobs:
           target: esp32s3
           command: python rg_tool.py --target=gmt024-s3 build launcher
 
+      - name: Show memory configuration
+        if: always()
+        run: |
+          echo "=== FLASH CONFIGURATION ==="
+          grep -E 'CONFIG_ESPTOOLPY_FLASHSIZE|CONFIG_ESPTOOLPY_FLASHMODE|CONFIG_ESPTOOLPY_FLASHFREQ' launcher/sdkconfig || true
+          echo "=== PSRAM CONFIGURATION ==="
+          grep -E 'CONFIG_ESP32S3_SPIRAM|CONFIG_SPIRAM' launcher/sdkconfig || true
+      
       - name: Upload build results
         if: always()
         uses: actions/upload-artifact@v4
