@@ -22,6 +22,16 @@ jobs:
           esp_idf_version: v4.4
           target: esp32s3
           command: python rg_tool.py --target=gmt024-s3 build launcher
+          
+      - name: Inspect build files
+        if: always()
+        run: |
+          echo "=== BOOTLOADER ==="
+          find launcher/build -name "bootloader.bin"
+          echo "=== PARTITION TABLE ==="
+          find launcher/build -name "partition-table.bin"
+          echo "=== LAUNCHER ==="
+          find launcher/build -name "launcher.bin"
 
       - name: Show memory configuration
         if: always()
