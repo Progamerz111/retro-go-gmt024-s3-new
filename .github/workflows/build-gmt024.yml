@@ -21,7 +21,7 @@ jobs:
         with:
           esp_idf_version: v4.4
           target: esp32s3
-          command: python rg_tool.py --target=gmt024-s3 build launcher
+          command: python rg_tool.py --target=gmt024-s3 build-img launcher
           
       - name: Inspect build files
         if: always()
@@ -47,6 +47,7 @@ jobs:
         with:
           name: GMT024-S3-Launcher
           path: |
+            retro-go_*_gmt024-s3.img
             launcher/sdkconfig
             launcher/build/launcher.bin
             launcher/build/bootloader/bootloader.bin
