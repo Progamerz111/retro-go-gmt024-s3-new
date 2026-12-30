@@ -39,4 +39,6 @@ jobs:
           path: |
             launcher/sdkconfig
             launcher/build/launcher.bin
+            launcher/build/bootloader/bootloader.bin
+            launcher/build/partition_table/partition-table.bin
           if-no-files-found: warn
