@@ -10,4 +10,4 @@ RUN cd /opt/esp/idf && patch --ignore-whitespace -p1 -i "/app/tools/patches/pani
 # Build
 SHELL ["/bin/bash", "-c"]
 RUN . /opt/esp/idf/export.sh && \
-    python rg_tool.py build-img launcher --target=esp32-s3-devkit
+    python rg_tool.py build-img launcher retro-core prboom-go gwenesis fmsx --target=esp32-s3-devkit
