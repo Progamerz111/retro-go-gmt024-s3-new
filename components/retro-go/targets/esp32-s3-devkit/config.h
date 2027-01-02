@@ -146,4 +146,3 @@
 #define RG_GPIO_SND_I2S_DATA        40
 
 // #define RG_GPIO_SND_AMP_ENABLE      18
-```
