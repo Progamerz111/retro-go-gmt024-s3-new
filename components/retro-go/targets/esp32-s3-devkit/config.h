@@ -1,148 +1,92 @@
-#pragma once
+// Retro-Go target for ESP32-S3 N16R8. Compatible with GMT024 2.4-inch and GMT020-02-7P 2.0-inch ST7789V SPI panels (both 240x320).
 
-// ============================================================
 // Target definition
-// ============================================================
+#define RG_TARGET_NAME              "ESP32-S3-DEVKIT"
 
-#define RG_TARGET_NAME             "ESP32-S3-DEVKIT"
-
-
-// ============================================================
-// Storage
-// ============================================================
-
+// Built-in microSD slot: native SDMMC in 1-bit mode.
+// The board labels these pins SD_CLK=GPIO39, SD_CMD=GPIO38, SD_DATA/D0=GPIO40.
 #define RG_STORAGE_ROOT             "/sd"
-#define RG_STORAGE_SDSPI_HOST       SPI3_HOST
-#define RG_STORAGE_SDSPI_SPEED      SDMMC_FREQ_DEFAULT
+#define RG_STORAGE_SDMMC_HOST       SDMMC_HOST_SLOT_1
+#define RG_STORAGE_SDMMC_SPEED      SDMMC_FREQ_DEFAULT
+#define RG_GPIO_SDSPI_CLK           GPIO_NUM_39
+#define RG_GPIO_SDSPI_CMD           GPIO_NUM_38
+#define RG_GPIO_SDSPI_D0            GPIO_NUM_40
 
-// #define RG_STORAGE_SDMMC_HOST       SDMMC_HOST_SLOT_1
-// #define RG_STORAGE_SDMMC_SPEED      SDMMC_FREQ_DEFAULT
-// #define RG_STORAGE_FLASH_PARTITION  "vfs"
-
-
-// ============================================================
-// Audio
-// ============================================================
-
+// External I2S amplifier; ESP32-S3 has no internal analog DAC.
 #define RG_AUDIO_USE_INT_DAC        0
 #define RG_AUDIO_USE_EXT_DAC        1
 
-
-// ============================================================
-// Video
-// ============================================================
-
+// Video: rotate the native 240x320 ST7789V panel into Retro-Go's 320x240 landscape UI.
 #define RG_SCREEN_DRIVER            0
 #define RG_SCREEN_HOST              SPI2_HOST
 #define RG_SCREEN_SPEED             SPI_MASTER_FREQ_40M
-
-#define RG_SCREEN_BACKLIGHT         1
-
+#define RG_DISPLAY_DEFAULT_FILTER   RG_DISPLAY_FILTER_OFF
+#define RG_DISABLE_SNES             1
+#define RG_SCREEN_BACKLIGHT         0
 #define RG_SCREEN_WIDTH             320
 #define RG_SCREEN_HEIGHT            240
-
 #define RG_SCREEN_ROTATE            0
-
+#define RG_SCREEN_ROTATION          5
+#define RG_SCREEN_RGB_BGR           0
+#define RG_SCREEN_RESET_DELAY_MS    150
+#define RG_SCREEN_SLEEP_DELAY_MS    120
 #define RG_SCREEN_VISIBLE_AREA      {0, 0, 0, 0}
 #define RG_SCREEN_SAFE_AREA         {0, 0, 0, 0}
 
+// ST7789V initialization for 240x320 panels, adapted
+// to Retro-Go's 320x240 landscape coordinate space.
+#define RG_SCREEN_INIT()                                              \
+    ILI9341_CMD(0x11);                    /* Sleep out */             \
+    rg_usleep(120 * 1000);                                            \
+    ILI9341_CMD(0x3A, 0x55);              /* RGB565 */                \
+    rg_usleep(10 * 1000);                                             \
+    ILI9341_CMD(0x36, 0xA0);              /* MY | MV, RGB */          \
+    ILI9341_CMD(0x2A, 0x00, 0x00, 0x01, 0x3F); /* X: 0..319 */       \
+    ILI9341_CMD(0x2B, 0x00, 0x00, 0x00, 0xEF); /* Y: 0..239 */       \
+    ILI9341_CMD(0x21);                    /* Inversion on */          \
+    rg_usleep(10 * 1000);                                             \
+    ILI9341_CMD(0x13);                    /* Normal display mode */   \
+    rg_usleep(10 * 1000);                                             \
+    ILI9341_CMD(0x29);                    /* Display on */            \
+    rg_usleep(20 * 1000);
 
-// ============================================================
-// LCD Initialization - ILI9341
-// ============================================================
+// Require 5 consecutive 10 ms samples for both press and release.
+// The original 2-sample filter was overly sensitive to noisy/unconnected inputs.
+#define RG_GAMEPAD_DEBOUNCE_PRESS    5
+#define RG_GAMEPAD_DEBOUNCE_RELEASE  5
 
-#define RG_SCREEN_INIT() \
-    ILI9341_CMD(0xCF, 0x00, 0xc3, 0x30); \
-    ILI9341_CMD(0xED, 0x64, 0x03, 0x12, 0x81); \
-    ILI9341_CMD(0xE8, 0x85, 0x00, 0x78); \
-    ILI9341_CMD(0xCB, 0x39, 0x2c, 0x00, 0x34, 0x02); \
-    ILI9341_CMD(0xF7, 0x20); \
-    ILI9341_CMD(0xEA, 0x00, 0x00); \
-    ILI9341_CMD(0xC0, 0x1B); \
-    ILI9341_CMD(0xC1, 0x12); \
-    ILI9341_CMD(0xC5, 0x32, 0x3C); \
-    ILI9341_CMD(0xC7, 0x91); \
-    ILI9341_CMD(0x36, 0x68); \
-    ILI9341_CMD(0xB1, 0x00, 0x10); \
-    ILI9341_CMD(0xB6, 0x0A, 0xA2); \
-    ILI9341_CMD(0xF6, 0x01, 0x30); \
-    ILI9341_CMD(0xF2, 0x00); \
-    ILI9341_CMD(0x26, 0x01); \
-    ILI9341_CMD(0xE0, 0x0F, 0x31, 0x2B, 0x0C, 0x0E, 0x08, 0x4E, 0xF1, 0x37, 0x07, 0x10, 0x03, 0x0E, 0x09, 0x00); \
-    ILI9341_CMD(0xE1, 0x00, 0x0E, 0x14, 0x03, 0x11, 0x07, 0x31, 0xC1, 0x48, 0x08, 0x0F, 0x0C, 0x31, 0x36, 0x0F);
-
-
-// ============================================================
-// Input - 10 Independent GPIO Buttons
-// No ADC Gamepad
-// ============================================================
-
+// Buttons are active-low: each switch connects its GPIO to GND.
 #define RG_GAMEPAD_GPIO_MAP {\
-    {RG_KEY_UP,     .num = GPIO_NUM_6,  .pullup = 1, .level = 0},\
-    {RG_KEY_DOWN,   .num = GPIO_NUM_7,  .pullup = 1, .level = 0},\
+    {RG_KEY_UP,     .num = GPIO_NUM_42, .pullup = 1, .level = 0},\
+    {RG_KEY_DOWN,   .num = GPIO_NUM_2,  .pullup = 1, .level = 0},\
     {RG_KEY_LEFT,   .num = GPIO_NUM_1,  .pullup = 1, .level = 0},\
-    {RG_KEY_RIGHT,  .num = GPIO_NUM_14, .pullup = 1, .level = 0},\
-    {RG_KEY_SELECT, .num = GPIO_NUM_16, .pullup = 1, .level = 0},\
-    {RG_KEY_START,  .num = GPIO_NUM_17, .pullup = 1, .level = 0},\
-    {RG_KEY_MENU,   .num = GPIO_NUM_18, .pullup = 1, .level = 0},\
-    {RG_KEY_OPTION, .num = GPIO_NUM_8,  .pullup = 1, .level = 0},\
-    {RG_KEY_A,      .num = GPIO_NUM_15, .pullup = 1, .level = 0},\
-    {RG_KEY_B,      .num = GPIO_NUM_5,  .pullup = 1, .level = 0},\
+    {RG_KEY_RIGHT,  .num = GPIO_NUM_41, .pullup = 1, .level = 0},\
+    {RG_KEY_A,      .num = GPIO_NUM_21, .pullup = 1, .level = 0},\
+    {RG_KEY_B,      .num = GPIO_NUM_47, .pullup = 1, .level = 0},\
+    {RG_KEY_START,  .num = GPIO_NUM_48, .pullup = 1, .level = 0},\
+    {RG_KEY_SELECT, .num = GPIO_NUM_45, .pullup = 1, .level = 0},\
 }
 
+// Eight physical buttons leave no dedicated menu/option keys.
+#define RG_GAMEPAD_VIRT_MAP {\
+    {RG_KEY_MENU,   .src = RG_KEY_START | RG_KEY_SELECT},\
+    {RG_KEY_OPTION, .src = RG_KEY_SELECT | RG_KEY_A},\
+}
 
-// ============================================================
-// Battery
-// ============================================================
+#define RG_RECOVERY_BTN             RG_KEY_DOWN
+#define RG_BATTERY_DRIVER           0
 
-#define RG_BATTERY_DRIVER           1
-
-#define RG_BATTERY_ADC_UNIT         ADC_UNIT_1
-#define RG_BATTERY_ADC_CHANNEL      ADC_CHANNEL_3
-
-#define RG_BATTERY_CALC_PERCENT(raw) \
-    (((raw) * 2.f - 3500.f) / (4200.f - 3500.f) * 100.f)
-
-#define RG_BATTERY_CALC_VOLTAGE(raw) \
-    ((raw) * 2.f * 0.001f)
-
-
-// ============================================================
-// Status LED
-// ============================================================
-
-#define RG_GPIO_LED                 GPIO_NUM_38
-
-
-// ============================================================
-// SPI Display
-// ============================================================
-
+// GMT024 SPI: CS is driven by GPIO14 and BL is permanently tied to 3V3.
 #define RG_GPIO_LCD_MISO            GPIO_NUM_NC
-#define RG_GPIO_LCD_MOSI            GPIO_NUM_12
-#define RG_GPIO_LCD_CLK             GPIO_NUM_48
-#define RG_GPIO_LCD_CS              GPIO_NUM_NC
-#define RG_GPIO_LCD_DC              GPIO_NUM_47
-#define RG_GPIO_LCD_BCKL            GPIO_NUM_39
-#define RG_GPIO_LCD_RST             GPIO_NUM_3
+#define RG_GPIO_LCD_MOSI            GPIO_NUM_11
+#define RG_GPIO_LCD_CLK             GPIO_NUM_10
+#define RG_GPIO_LCD_CS              GPIO_NUM_14
+#define RG_GPIO_LCD_DC              GPIO_NUM_13
+#define RG_GPIO_LCD_RST             GPIO_NUM_12
 
+// External I2S amplifier: BCLK, LRC/WS and audio data input.
+#define RG_GPIO_SND_I2S_BCK         GPIO_NUM_46
+#define RG_GPIO_SND_I2S_WS          GPIO_NUM_9
+#define RG_GPIO_SND_I2S_DATA        GPIO_NUM_3
 
-// ============================================================
-// SD Card - SPI
-// ============================================================
-
-#define RG_GPIO_SDSPI_MISO          GPIO_NUM_9
-#define RG_GPIO_SDSPI_MOSI          GPIO_NUM_11
-#define RG_GPIO_SDSPI_CLK           GPIO_NUM_13
-#define RG_GPIO_SDSPI_CS            GPIO_NUM_10
-
-
-// ============================================================
-// External I2S DAC
-// ============================================================
-
-#define RG_GPIO_SND_I2S_BCK         41
-#define RG_GPIO_SND_I2S_WS          42
-#define RG_GPIO_SND_I2S_DATA        40
-
-// #define RG_GPIO_SND_AMP_ENABLE      18
+#define RG_UPDATER_ENABLE           0
